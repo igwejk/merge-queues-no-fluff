@@ -1,0 +1,54 @@
+site_name: GitHub Merge Queues, No Fluff
+site_description: No-fluff technical paper on GitHub merge queues, with a simulated case study, setup guides and common pitfalls.
+site_url: https://igwejk.github.io/merge-queues-no-fluff/
+repo_url: https://github.com/igwejk/merge-queues-no-fluff
+repo_name: igwejk/merge-queues-no-fluff
+edit_uri: edit/main/docs/
+docs_dir: docs
+
+nav:
+  - Paper: index.md
+
+theme:
+  name: material
+  features:
+    - navigation.top
+    - toc.follow
+    - content.code.copy
+    - content.action.edit
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: blue
+      toggle: { icon: material/weather-night, name: Switch to dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: blue
+      toggle: { icon: material/weather-sunny, name: Switch to light mode }
+  icon:
+    repo: fontawesome/brands/github
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra_css:
+  - stylesheets/extra.css

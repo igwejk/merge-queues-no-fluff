@@ -1,0 +1,362 @@
+{
+ "phases": {
+  "day1": {
+   "wait_p50": 1665.67,
+   "wait_p90": 2687.0,
+   "builds_per_pr": 1.3,
+   "wasted_pct": 14.77,
+   "deploys_per_day": 95.93,
+   "evict_per_day": 7.49,
+   "merged_per_day": 143.69,
+   "depth_max": 335.33,
+   "avg_batch": 1.5
+  },
+  "tuned12": {
+   "wait_p50": 132.33,
+   "wait_p90": 289.67,
+   "builds_per_pr": 1.71,
+   "wasted_pct": 28.64,
+   "deploys_per_day": 67.67,
+   "evict_per_day": 7.69,
+   "merged_per_day": 149.91,
+   "depth_max": 87.0,
+   "avg_batch": 2.22
+  },
+  "final": {
+   "wait_p50": 66.0,
+   "wait_p90": 139.0,
+   "builds_per_pr": 1.68,
+   "wasted_pct": 32.7,
+   "deploys_per_day": 42.71,
+   "evict_per_day": 4.58,
+   "merged_per_day": 151.09,
+   "depth_max": 63.0,
+   "avg_batch": 3.54
+  },
+  "shiftleft": {
+   "wait_p50": 52.33,
+   "wait_p90": 94.67,
+   "builds_per_pr": 1.21,
+   "wasted_pct": 13.48,
+   "deploys_per_day": 46.53,
+   "evict_per_day": 1.6,
+   "merged_per_day": 151.73,
+   "depth_max": 48.67,
+   "avg_batch": 3.26
+  }
+ },
+ "concurrency": [
+  {
+   "C": 6,
+   "wait_p50": 1167.0,
+   "wait_p90": 1727.7,
+   "builds_per_pr": 1.4,
+   "wasted_pct": 23.3,
+   "depth_max": 221.7
+  },
+  {
+   "C": 8,
+   "wait_p50": 360.3,
+   "wait_p90": 723.3,
+   "builds_per_pr": 1.5,
+   "wasted_pct": 28.1,
+   "depth_max": 130.3
+  },
+  {
+   "C": 10,
+   "wait_p50": 196.3,
+   "wait_p90": 431.7,
+   "builds_per_pr": 1.5,
+   "wasted_pct": 26.9,
+   "depth_max": 93.3
+  },
+  {
+   "C": 12,
+   "wait_p50": 147.7,
+   "wait_p90": 276.3,
+   "builds_per_pr": 1.5,
+   "wasted_pct": 27.8,
+   "depth_max": 85.3
+  },
+  {
+   "C": 16,
+   "wait_p50": 88.0,
+   "wait_p90": 209.7,
+   "builds_per_pr": 1.6,
+   "wasted_pct": 30.2,
+   "depth_max": 87.3
+  },
+  {
+   "C": 20,
+   "wait_p50": 73.7,
+   "wait_p90": 167.3,
+   "builds_per_pr": 1.7,
+   "wasted_pct": 32.6,
+   "depth_max": 67.7
+  },
+  {
+   "C": 24,
+   "wait_p50": 66.0,
+   "wait_p90": 139.0,
+   "builds_per_pr": 1.7,
+   "wasted_pct": 32.7,
+   "depth_max": 63.0
+  },
+  {
+   "C": 32,
+   "wait_p50": 60.0,
+   "wait_p90": 149.7,
+   "builds_per_pr": 1.8,
+   "wasted_pct": 36.0,
+   "depth_max": 79.0
+  },
+  {
+   "C": 40,
+   "wait_p50": 57.3,
+   "wait_p90": 132.3,
+   "builds_per_pr": 1.6,
+   "wasted_pct": 32.4,
+   "depth_max": 57.7
+  }
+ ],
+ "heatmap": {
+  "C": [
+   12,
+   16,
+   20,
+   24,
+   32,
+   40
+  ],
+  "fail": [
+   "0%+0%",
+   "1%+0.5%",
+   "2%+1%",
+   "3%+2%",
+   "5%+3%",
+   "8%+4%"
+  ],
+  "p50": [
+   [
+    59.0,
+    51.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0
+   ],
+   [
+    73.0,
+    54.0,
+    52.0,
+    52.0,
+    52.0,
+    52.0
+   ],
+   [
+    109.0,
+    73.0,
+    56.0,
+    57.0,
+    54.0,
+    54.0
+   ],
+   [
+    148.0,
+    88.0,
+    74.0,
+    66.0,
+    60.0,
+    57.0
+   ],
+   [
+    221.0,
+    136.0,
+    112.0,
+    117.0,
+    106.0,
+    100.0
+   ],
+   [
+    305.0,
+    242.0,
+    207.0,
+    180.0,
+    157.0,
+    155.0
+   ]
+  ]
+ },
+ "strict": [
+  {
+   "flake": 0,
+   "on_p50": 56,
+   "off_p50": 65,
+   "on_evict": 4.4,
+   "off_evict": 4.5
+  },
+  {
+   "flake": 0.01,
+   "on_p50": 62,
+   "off_p50": 66,
+   "on_evict": 5.8,
+   "off_evict": 4.6
+  },
+  {
+   "flake": 0.02,
+   "on_p50": 73,
+   "off_p50": 66,
+   "on_evict": 7.6,
+   "off_evict": 4.6
+  },
+  {
+   "flake": 0.04,
+   "on_p50": 115,
+   "off_p50": 63,
+   "on_evict": 11.1,
+   "off_evict": 4.5
+  },
+  {
+   "flake": 0.06,
+   "on_p50": 198,
+   "off_p50": 70,
+   "on_evict": 14.7,
+   "off_evict": 5.1
+  },
+  {
+   "flake": 0.08,
+   "on_p50": 257,
+   "off_p50": 72,
+   "on_evict": 18.0,
+   "off_evict": 4.8
+  }
+ ],
+ "limits": [
+  {
+   "min": 1,
+   "max": 1,
+   "wait": 0,
+   "deploys": 147.9,
+   "p50": 73,
+   "batch": 1.0
+  },
+  {
+   "min": 1,
+   "max": 3,
+   "wait": 0,
+   "deploys": 81.5,
+   "p50": 52,
+   "batch": 1.84
+  },
+  {
+   "min": 1,
+   "max": 8,
+   "wait": 0,
+   "deploys": 63.3,
+   "p50": 59,
+   "batch": 2.38
+  },
+  {
+   "min": 2,
+   "max": 8,
+   "wait": 10,
+   "deploys": 48.5,
+   "p50": 66,
+   "batch": 3.11
+  },
+  {
+   "min": 3,
+   "max": 8,
+   "wait": 10,
+   "deploys": 42.7,
+   "p50": 66,
+   "batch": 3.54
+  },
+  {
+   "min": 5,
+   "max": 8,
+   "wait": 15,
+   "deploys": 34.4,
+   "p50": 64,
+   "batch": 4.4
+  },
+  {
+   "min": 5,
+   "max": 8,
+   "wait": 30,
+   "deploys": 29.7,
+   "p50": 83,
+   "batch": 5.04
+  }
+ ],
+ "jumps": [
+  {
+   "p": 0,
+   "p50": 66,
+   "p90": 139,
+   "builds": 1.68
+  },
+  {
+   "p": 0.01,
+   "p50": 78,
+   "p90": 182,
+   "builds": 1.93
+  },
+  {
+   "p": 0.02,
+   "p50": 108,
+   "p90": 215,
+   "builds": 2.39
+  },
+  {
+   "p": 0.05,
+   "p50": 132,
+   "p90": 287,
+   "builds": 2.86
+  },
+  {
+   "p": 0.1,
+   "p50": 227,
+   "p90": 410,
+   "builds": 3.94
+  }
+ ],
+ "timeout": [
+  {
+   "timeout": 55,
+   "p50": 62,
+   "p90": 141,
+   "evict": 4.2
+  },
+  {
+   "timeout": 60,
+   "p50": 72,
+   "p90": 153,
+   "evict": 4.6
+  },
+  {
+   "timeout": 75,
+   "p50": 72,
+   "p90": 162,
+   "evict": 4.6
+  },
+  {
+   "timeout": 90,
+   "p50": 89,
+   "p90": 178,
+   "evict": 4.6
+  },
+  {
+   "timeout": 120,
+   "p50": 102,
+   "p90": 218,
+   "evict": 4.4
+  },
+  {
+   "timeout": 180,
+   "p50": 140,
+   "p90": 317,
+   "evict": 4.5
+  }
+ ]
+}
