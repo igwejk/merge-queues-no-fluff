@@ -1,35 +1,49 @@
 # GitHub Merge Queues, No Fluff
 
-A technical paper for engineers, architects and engineering managers. It explains GitHub merge queues end to end: the problem they solve, how they compare with other merge strategies, the lifecycle of a queued pull request, every configuration setting, CI wiring, observability, stacked PRs, and a simulated case study of a busy monorepo (15 PRs/hour, 45-minute build).
+Two pull requests can pass CI separately and still break `main` together. GitHub's merge queue tests the combined changes before merging. If an earlier pull request leaves the queue, later builds may have to start over.
 
-* 📄 **Read it online:** https://igwejk.github.io/merge-queues-no-fluff/
-* 📝 **Markdown source:** [`docs/index.md`](docs/index.md) (renders on GitHub, including Mermaid diagrams)
+[Read the paper online](https://igwejk.github.io/merge-queues-no-fluff/) or [open the Markdown source](docs/index.md). The Mermaid diagrams are inline. The charts and animations are generated separately.
+
+* [Configure CI](docs/index.md#6-wiring-ci-for-the-merge-queue) and [choose queue settings](docs/index.md#7-configuration-settings-reference).
+* [Follow a queued pull request](docs/index.md#9-observability-seeing-the-queue-and-its-workflows) or [diagnose a stalled merge](docs/index.md#12-pitfalls-and-troubleshooting).
+* [Compare the Atlas configurations](docs/index.md#8-case-study-the-atlas-monorepo). Atlas is a fictional monorepo with 15 arrivals per working hour and a typical 45-minute build. See the [model assumptions](docs/index.md#appendix-a-simulation-model) and [saved results](docs/assets/simulation-results.json).
 
 ## Repository layout
 
 | Path | What it is |
 |---|---|
 | `docs/index.md` | The paper (Markdown + Mermaid) |
-| `docs/assets/` | Generated GIFs, charts and infographics, plus `simulation-results.json` |
-| `tools/sim.py` | Discrete-event merge queue simulator behind the case study |
-| `tools/anim.py`, `tools/gifs.py` | Storyboard → animated GIF engine and the storyboards |
-| `tools/charts.py` | Simulation sweeps, charts and infographics |
-| `tools/build_assets.py` | Regenerates everything in `docs/assets/` |
-| `mkdocs.yml` | Site configuration (MkDocs Material) |
-| `.github/workflows/pages.yml` | Builds assets + site and deploys to GitHub Pages on every push to `main` |
+| `docs/assets/` | Simulation results and generated charts, infographics, animations and poster frames |
+| [`tools/sim.py`](tools/sim.py) | Queue simulator, including retries, timeouts and batching |
+| [`tools/charts.py`](tools/charts.py) | Atlas settings, simulation runs and plots |
+| [`tools/gifs.py`](tools/gifs.py), [`tools/anim.py`](tools/anim.py) | Scripted scenarios and the renderer that turns them into GIFs |
+| [`tools/build_assets.py`](tools/build_assets.py) | Regenerates the images and results in `docs/assets/` |
+| [`mkdocs.yml`](mkdocs.yml) | Material for MkDocs configuration, including Mermaid support |
+| [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | Builds and deploys the paper to GitHub Pages |
 
 ## Build locally
 
+Use Python 3.12 to match the Pages workflow. From the repository root in Bash or Zsh, create a virtual environment and install the dependencies:
+
 ```bash
-pip install -r requirements.txt
-python tools/build_assets.py   # ~1 minute
-mkdocs serve                    # http://127.0.0.1:8000
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
+
+Generate the figures before starting the preview. The generator also reruns the Atlas simulations and overwrites `docs/assets/simulation-results.json`.
+
+```bash
+python tools/build_assets.py
+mkdocs serve
+```
+
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). You can edit the paper without regenerating the figures. Stop the server with `Ctrl+C`. To build the static site in `site/` with warnings treated as errors, run `mkdocs build --strict`.
+
+If `mkdocs` isn't found, reactivate the virtual environment in the current shell. If the paper loads but images are missing, check that the generator finished and wrote PNG and GIF files to `docs/assets/`. Running `mkdocs serve` alone doesn't create them.
 
 ## Publishing
 
-Pushing to `main` runs the **Build and deploy paper** workflow. It regenerates the assets, commits them back to `docs/assets/` (so the Markdown also renders on github.com), builds the site with `mkdocs build --strict`, and deploys it to GitHub Pages.
+In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. A push to `main` or a manual run starts **Build and deploy paper**. The workflow generates the assets, builds the site with `mkdocs build --strict` and deploys it to GitHub Pages.
 
-One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-
-The Atlas case study is fictional. Its numbers come from the simulator in `tools/sim.py`, and its assumptions are documented in Appendix A of the paper.
+The workflow also tries to commit changed assets back to the repository. If branch protection blocks that push, deployment can still succeed. If figures appear on Pages but not in the Markdown on GitHub, check the **Commit generated assets** step.

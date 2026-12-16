@@ -26,15 +26,15 @@ def concepts():
         S("#2 is queued. Its group is stacked on #1: main + #1 + #2. CI starts right away and doesn't wait for #1 to finish (speculative testing).", Q(b, m(), [R(1, g(1), 'run', .35), R(2, g(1, 2), 'run', 0)], 4)),
         S("#3 is queued: main + #1 + #2 + #3. Three groups now run CI in parallel, each building on everything ahead of it.", Q(b, m(), [R(1, g(1), 'run', .7), R(2, g(1, 2), 'run', .35), R(3, g(1, 2, 3), 'run', 0)], 4)),
         S("#1's group passes, so GitHub merges it with the configured method. #2's group isn't rebuilt: it already tested exactly 'new main + #2'.", Q(b, m(1), [R(1, g(1), 'merged', 1, fade=True), R(2, g(1, 2), 'run', .7), R(3, g(1, 2, 3), 'run', .35)], 4)),
-        S("#2 passes and lands. Merges always happen in first-in, first-out order.", Q(b, m(1, 2), [R(2, g(1, 2), 'merged', 1, fade=True), R(3, g(1, 2, 3), 'run', .8)], 4)),
-        S("#3 lands. Every commit that reached main is exactly what CI tested, and nobody had to click 'Update branch'.", Q(b, m(1, 2, 3), [R(3, g(1, 2, 3), 'merged', 1, fade=True)], 4)),
+        S("#2 passes and merges. By default, the queue merges PRs in the order they joined.", Q(b, m(1, 2), [R(2, g(1, 2), 'merged', 1, fade=True), R(3, g(1, 2, 3), 'run', .8)], 4)),
+        S("#3 merges. CI tested the combined changes, and nobody had to click 'Update branch'.", Q(b, m(1, 2, 3), [R(3, g(1, 2, 3), 'merged', 1, fade=True)], 4)),
     ])
     build("concept-02-build-concurrency", "Build concurrency: CI slots inside one queue", [
         S("Build concurrency = 2: at most 2 merge groups run CI at once. Four PRs are queued.", Q(b, m(), [R(1, g(1), 'run', 0), R(2, g(1, 2), 'run', 0), R(3, g(1, 2, 3), 'slot'), R(4, g(1, 2, 3, 4), 'slot')], 2)),
         S("#3 and #4 keep their place in line, but no merge_group event has been sent for them yet.", Q(b, m(), [R(1, g(1), 'run', .6), R(2, g(1, 2), 'run', .45), R(3, g(1, 2, 3), 'slot'), R(4, g(1, 2, 3, 4), 'slot')], 2)),
         S("#1 merges and frees a slot, so #3's group is sent to CI.", Q(b, m(1), [R(2, g(1, 2), 'run', .9), R(3, g(1, 2, 3), 'run', 0), R(4, g(1, 2, 3, 4), 'slot')], 2)),
         S("#2 merges, so #4 gets the slot. Concurrency limits parallel CI. It never changes order or what a group contains.", Q(b, m(1, 2), [R(3, g(1, 2, 3), 'run', .5), R(4, g(1, 2, 3, 4), 'run', 0)], 2)),
-        S("More concurrency gives more throughput, but costs more runner minutes, and more builds are thrown away when an entry near the front fails.", Q(b, m(1, 2, 3, 4), [R(3, g(1, 2, 3), 'merged', 1, fade=True), R(4, g(1, 2, 3, 4), 'merged', 1, fade=True)], 2)),
+        S("More concurrency can reduce waiting if runners are available. Removing a PR near the front can then discard more work.", Q(b, m(1, 2, 3, 4), [R(3, g(1, 2, 3), 'merged', 1, fade=True), R(4, g(1, 2, 3, 4), 'merged', 1, fade=True)], 2)),
     ])
     RM = [("R0", BASE)]
     rq = lambda rows, main=RM: Q("release/2.0", main, rows, 2, rh=46)
@@ -70,7 +70,7 @@ def case():
     ], H=H)
 
     build("case-02-first-fails", "Atlas case study · CI fails for the FIRST PR", [
-        S("Same six PRs, all in flight. This time #201 has an integration test that fails against the latest main.", Q(b, m(), run([.5, .45, .4, .35, .3, .25]), CONF), clock="09:30"),
+        S("With 'Only merge non-failing PRs' on, each group must pass. This time #201 breaks an integration test against the latest main.", Q(b, m(), run([.5, .45, .4, .35, .3, .25]), CONF), clock="09:30"),
         S("09:46: #201's group fails, so #201 is removed and the reason is posted on its timeline. Every group behind it contained #201, so all 5 of those builds are discarded.", Q(b, m(), [R(201, g(201), 'removed', 1, hl=(207, 34, 46))] + [R(x, g(*six[:i + 2]), 'discard', .9 - i * .04, fade=True) for i, x in enumerate(six[1:])], CONF), clock="09:46"),
         S("The queue rebuilds #202–#206 without #201: main+#202, main+#202+#203, … They start CI again from scratch.", Q(b, m(), [R(x, g(*six[1:i + 2]), 'run', 0, hl=(154, 103, 0)) for i, x in enumerate(six[1:])], CONF), clock="09:46"),
         S("10:31–10:36: the rebuilt groups pass and land in two batches. Cost: 5 wasted builds (≈ 5 × 40 min × 16 shards) and about 45 extra minutes for everyone behind #201.", Q(b, m(*six[1:]), [R(x, g(*six[1:i + 2]), 'merged', 1, fade=True) for i, x in enumerate(six[1:])], CONF), clock="10:36"),
@@ -78,7 +78,7 @@ def case():
     ], H=H)
 
     build("case-03-middle-fails", "Atlas case study · CI fails for a MIDDLE PR", [
-        S("Six PRs in flight. #203 adds a call to calculateFee(), which #201 renamed. Each was green on its own.", Q(b, m(), run([.5, .45, .4, .35, .3, .25]), CONF), clock="09:30"),
+        S("Each group must pass. #203 calls calculateFee(), which #201 renamed. Both PRs passed their own checks before joining the queue.", Q(b, m(), run([.5, .45, .4, .35, .3, .25]), CONF), clock="09:30"),
         S("09:46–09:48: #201 and #202 pass (awaiting batch). #203's group fails. #204–#206 contained #203, so those 3 builds are discarded.", Q(b, m(), [R(201, g(201), 'batch', 1), R(202, g(201, 202), 'batch', 1), R(203, g(201, 202, 203), 'removed', 1, hl=(207, 34, 46))] + [R(x, g(*six[:i + 4]), 'discard', .9, fade=True) for i, x in enumerate(six[3:])], CONF), clock="09:48"),
         S("Entries AHEAD of the failure are untouched. Entries BEHIND are rebuilt as main+#201+#202+#204, … without #203.", Q(b, m(), [R(201, g(201), 'batch', 1), R(202, g(201, 202), 'batch', 1)] + [R(x, g(201, 202, *six[3:i + 4]), 'run', 0, hl=(154, 103, 0)) for i, x in enumerate(six[3:])], CONF), clock="09:48"),
         S("09:56: the 10-minute wait for a third PR expires, so #201 and #202 land as a batch of 2 instead of blocking.", Q(b, m(201, 202), [R(201, g(201), 'merged', 1, fade=True), R(202, g(201, 202), 'merged', 1, fade=True)] + [R(x, g(201, 202, *six[3:i + 4]), 'run', .2) for i, x in enumerate(six[3:])], CONF), clock="09:56"),
@@ -86,7 +86,7 @@ def case():
     ], H=H)
 
     build("case-04-last-fails", "Atlas case study · CI fails for the LAST PR", [
-        S("Six PRs in flight. #206 (the newest) breaks a snapshot test when combined with #201–#205.", Q(b, m(), run([.5, .45, .4, .35, .3, .25]), CONF), clock="09:30"),
+        S("Each group must pass. #206, the last PR, breaks a snapshot test when combined with #201–#205.", Q(b, m(), run([.5, .45, .4, .35, .3, .25]), CONF), clock="09:30"),
         S("09:49: #201–#203 pass and land as batch 1, exactly like the happy path.", Q(b, m(201, 202, 203), [R(x, g(*six[:i + 1]), 'merged', 1, fade=True) for i, x in enumerate(six[:3])] + run([1, 1, 1, .95, .92, .9])[3:], CONF), clock="09:49"),
         S("09:55: #204 and #205 pass. #206's group fails, so #206 is removed. Nothing is behind it, so there's nothing to rebuild: 0 wasted builds besides its own.", Q(b, m(201, 202, 203), [R(204, g(*six[:4]), 'batch', 1), R(205, g(*six[:5]), 'batch', 1), R(206, g(*six), 'removed', 1, hl=(207, 34, 46))], CONF), clock="09:55"),
         S("10:05: no third PR passes within the 10-minute wait, so #204 and #205 land as a batch of 2. The tail failure cost one build and 10 minutes of batching delay.", Q(b, m(*six[:5]), [R(204, g(*six[:4]), 'merged', 1, fade=True), R(205, g(*six[:5]), 'merged', 1, fade=True)], CONF), clock="10:05"),
@@ -103,11 +103,11 @@ def case():
         S("10:20. Six PRs are mid-build (about 25 minutes of CI spent on each). Production is paging: hotfix #207 is ready.", Q(b, m(), run([.55, .5, .45, .4, .35, .3]), CONF), clock="10:20"),
         S("An admin (or someone granted the permission) queues #207 with 'jump to the top'. The commit graph breaks: every in-flight group now has the wrong base.", Q(b, m(), [R(207, g(207), 'run', 0, hl=(154, 103, 0))] + [R(x, g(*six[:i + 1]), 'discard', .55 - i * .05, fade=True) for i, x in enumerate(six)], CONF), clock="10:21"),
         S("All six groups are rebuilt on top of #207: main+#207+#201, … That throws away about 6 × 25 min × 16 shards of CI.", Q(b, m(), [R(207, g(207), 'run', .05)] + [R(x, g(207, *six[:i + 1]), 'run', 0, lab="↻ full rebuild", hl=(154, 103, 0)) for i, x in enumerate(six)], CONF), clock="10:22"),
-        S("11:06: the hotfix and the six PRs land, all about 45 minutes later than planned. Use jump for incidents only; if 5% of PRs jumped, Atlas's median wait would roughly double.", Q(b, m(207, *six), [R(207, g(207), 'merged', 1, fade=True)] + [R(x, g(207, *six[:i + 1]), 'merged', 1, fade=True) for i, x in enumerate(six)], CONF), clock="11:06"),
+        S("11:06: the hotfix and the six rebuilt PRs merge. In the Atlas simulation, raising the jump rate from 0% to 5% doubled the median wait from 66 to 132 minutes.", Q(b, m(207, *six), [R(207, g(207), 'merged', 1, fade=True)] + [R(x, g(207, *six[:i + 1]), 'merged', 1, fade=True) for i, x in enumerate(six)], CONF), clock="11:06"),
     ], H=H + 40)
 
     build("case-07-timeout", "Atlas case study · A stuck build hits the status check timeout", [
-        S("Four PRs in flight. #202's group lands on a runner that hangs on a network fetch.", Q(b, m(), run([.7, .6, .55, .5])[:4], CONF), clock="09:35"),
+        S("With 'Only merge non-failing PRs' on, each group must pass. The runner testing #202 stops responding during a network request.", Q(b, m(), run([.7, .6, .55, .5])[:4], CONF), clock="09:35"),
         S("#201 passes. #202 reports nothing. The queue can't see 'hung', it only sees 'no result yet'.", Q(b, m(), [R(201, g(201), 'batch', 1), R(202, g(201, 202), 'pending', .75, lab="no result yet…"), R(203, g(201, 202, 203), 'batch', 1), R(204, g(201, 202, 203, 204), 'batch', 1)], CONF), clock="09:55"),
         S("10:00: the 60-minute status check timeout expires. #202 is removed as failed, and #203 and #204 are rebuilt without it. #201's 10-minute batch wait has already expired, so it lands alone.", Q(b, m(201), [R(201, g(201), 'merged', 1, fade=True), R(202, g(201, 202), 'timeout', .75, lab="⏱ timed out → removed", hl=(207, 34, 46)), R(203, g(201, 203), 'run', 0, lab="↻ rebuilt", hl=(154, 103, 0)), R(204, g(201, 203, 204), 'run', 0, lab="↻ rebuilt", hl=(154, 103, 0))], CONF), clock="10:00"),
         S("Set the timeout just above your p99 build time. Too long and a hung runner stalls everything behind it; too short and slow-but-healthy builds get evicted.", Q(b, m(201, 203, 204), [R(203, g(201, 203), 'merged', 1, fade=True), R(204, g(201, 203, 204), 'merged', 1, fade=True)], CONF), clock="10:46"),
