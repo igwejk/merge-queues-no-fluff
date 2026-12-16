@@ -1,7 +1,8 @@
-"""Discrete-event (1-minute tick) model of a GitHub merge queue.
+"""One-minute time-step model of a GitHub merge queue.
 
 Assumptions (see the paper's appendix):
-* Poisson arrivals at `lam` PRs/hour during `hours` working hours per day.
+* Four independent trials per minute approximate Poisson arrivals at `lam`
+  PRs/hour during `hours` working hours per day. CI continues overnight.
 * Each queue entry gets its own merge group = base + every entry ahead + itself.
 * A group fails if any PR in it is genuinely broken (`p_bad`) or a flaky test
   fires (`p_flake`, per build) or it exceeds the status-check timeout.
@@ -10,11 +11,13 @@ Assumptions (see the paper's appendix):
   every group behind it is discarded and rebuilt.
 * Lenient mode (OFF): a failed head may merge if a later group (within the
   max merge size) that contains it passes.
-* Merge limits: merge when >= `mn` contiguous passed entries or the head has
-  waited `wait` minutes; merge at most `mx` at once.
+* For a passing head, merge when `mn` consecutive entries have passed or
+  `wait` minutes have elapsed since it passed. Merge at most `mx` at once.
 * Jump: with probability `p_jump` an arriving PR jumps to the head, which
   invalidates every in-flight group.
-* Evicted PRs are fixed and re-queued (broken: 60-150 min, flaky: 15-45 min).
+* Evicted PRs are fixed and re-queued (broken: 60-150 min, otherwise: 15-45 min).
+* Wait starts at the last enqueue; lead time starts at the first. Both count
+  only merged PRs. The simulation stops at most a day after arrivals end.
 """
 import random, statistics as stt, json
 class E:

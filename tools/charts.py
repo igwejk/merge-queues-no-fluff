@@ -40,12 +40,12 @@ def h(x):
 def capacity():
     T = np.linspace(10, 90, 81)
     fig, ax = plt.subplots(figsize=(9, 4.6))
-    ax.plot(T, 60 / (T + 15), color=C_WARN, lw=2.5, label="Require up-to-date (serial: CI + ~15 min author reaction)")
+    ax.plot(T, 60 / (T + 15), color=C_WARN, lw=2.5, label="Serial: CI + 15 min to update the branch")
     for C, col in ((8, C_P), (24, C_OK)):
-        ax.plot(T, C * 60 / T, color=col, lw=2.5, label=f"Merge queue, build concurrency {C} (ceiling, no failures)")
-    ax.plot(T, 24 * 60 / T / 1.7, color=C_OK, lw=2, ls="--", label="Merge queue, concurrency 24, at 1.7 builds per merged PR")
-    ax.axhline(15, color=C_BAD, lw=1.8, ls=":"); ax.text(88, 16, "Atlas demand: 15 PRs/hour", color=C_BAD, ha="right", fontweight="bold")
-    ax.axvline(45, color=HEX(MUTED), lw=1, ls="--"); ax.text(46, 52, "Atlas CI = 45 min", color=HEX(MUTED))
+        ax.plot(T, C * 60 / T, color=col, lw=2.5, label=f"Queue: {C} slots, no failures")
+    ax.plot(T, 24 * 60 / T / 1.7, color=C_OK, lw=2, ls="--", label="Queue: 24 slots, 1.7 builds per merged PR")
+    ax.axhline(15, color=C_BAD, lw=1.8, ls=":", label="Atlas demand: 15 PRs/hour")
+    ax.axvline(45, color=HEX(MUTED), lw=1, ls="--", label="Atlas CI: 45 min")
     ax.set_ylim(0, 60); ax.set_xlabel("Required CI duration (minutes)"); ax.set_ylabel("Max merges per hour")
     ax.set_title("Merge capacity: serial up-to-date merging vs a merge queue"); ax.legend(loc="upper right", fontsize=9, frameon=False)
     save(fig, "chart-capacity.png")
@@ -60,7 +60,7 @@ def concurrency():
     a.plot(Cs, [h(r["wait_p50"]) for r in rows], "-o", color=C_ACC, lw=2.5, label="median (p50)")
     a.plot(Cs, [h(r["wait_p90"]) for r in rows], "-o", color=C_P, lw=2.5, label="p90")
     a.set_yscale("log"); a.set_xlabel("Build concurrency"); a.set_ylabel("Queue wait, enqueue → merged (hours, log)")
-    a.axvspan(5, 11.25, color=C_BAD, alpha=.08); a.text(6.2, h(max(r["wait_p90"] for r in rows)) * .6, "below λ×T = 11.25\nqueue never drains", color=C_BAD, fontsize=9)
+    a.axvspan(5, 11.25, color=C_BAD, alpha=.08); a.text(12, h(max(r["wait_p90"] for r in rows)) * .5, "Under 12 slots:\nbacklog grows\nat peak times", color=C_BAD, fontsize=9)
     a.axvline(24, color=C_OK, ls="--"); a.text(24.6, h(rows[0]["wait_p50"]) * .5, "Atlas: 24", color=C_OK, fontweight="bold")
     a.set_title("Wait time vs build concurrency"); a.legend(frameon=False)
     b.bar([str(c) for c in Cs], [r["builds_per_pr"] for r in rows], color=C_T)
@@ -86,7 +86,7 @@ def heatmap():
     ax.set_xticks(range(len(Cs)), [str(c) for c in Cs]); ax.set_yticks(range(len(fr)), [f"{pb*100:g}% broken + {pf*100:g}% flaky" for pb, pf in fr])
     ax.set_xlabel("Build concurrency"); ax.grid(False)
     ax.add_patch(plt.Rectangle((Cs.index(24) - .5, 3 - .5), 1, 1, fill=False, ec="black", lw=2.5))
-    ax.set_title("Median queue wait: failure rate matters more than concurrency")
+    ax.set_title("Median queue wait by failure rate and build concurrency")
     save(fig, "chart-heatmap.png")
 
 
@@ -124,7 +124,7 @@ def limits():
     ax.set_xticks(x, lab, fontsize=9); ax.set_ylabel("Merges (= deploys) to main per day"); ax.set_ylim(0, max(r["deploys_per_day"] for r in rs) * 1.25)
     ax2 = ax.twinx(); ax2.plot(x, [r["wait_p50"] for r in rs], "-o", color=C_BAD, lw=2); ax2.set_ylabel("Median wait (min)", color=C_BAD)
     ax2.set_ylim(0, max(r["wait_p50"] for r in rs) * 1.6); ax2.grid(False); ax2.spines["right"].set_visible(True)
-    ax.set_title("Merge limits trade deploy frequency for a little latency")
+    ax.set_title("How batch size and wait time (minutes) affect deployments and queue wait")
     save(fig, "chart-merge-limits.png")
 
 
@@ -151,7 +151,7 @@ def timeout():
     fig, ax = plt.subplots(figsize=(9, 4))
     ax.plot(tos, [r["wait_p50"] for r in rs], "-o", color=C_ACC, lw=2.5, label="median wait")
     ax.plot(tos, [r["wait_p90"] for r in rs], "-o", color=C_P, lw=2.5, label="p90 wait")
-    ax.axvspan(40, 57, color=C_BAD, alpha=.08); ax.text(41, max(r["wait_p90"] for r in rs) * .9, "evicts healthy\nslow builds", color=C_BAD, fontsize=9)
+    ax.axvspan(40, 57, color=C_BAD, alpha=.08); ax.text(41, max(r["wait_p90"] for r in rs) * .9, "Some healthy builds\ntime out", color=C_BAD, fontsize=9)
     ax.set_xlim(40, 185); ax.set_xlabel("Status check timeout (min)  ·  normal build p99 ≈ 57 min"); ax.set_ylabel("minutes")
     ax.set_title("Status check timeout with 2% of builds hanging"); ax.legend(frameon=False)
     save(fig, "chart-timeout.png")
@@ -171,8 +171,9 @@ def day_views():
 
     r = sim(**{**CASE, **FINAL}, days=4, seed=13, trace=True)
     fails = [e for e in r["log"] if e["k"] == "fail" and 2 * 1440 + 60 < e["enq"] < 2 * 1440 + 420]
-    t0 = (fails[0]["enq"] - 40) if fails else 2 * 1440 + 120; t1 = t0 + 150
-    ev = [e for e in r["log"] if e["s"] < t1 and e["e"] > t0 - 60 and e["enq"] >= t0 - 30]
+    t0 = (fails[0]["enq"] - 40) if fails else 2 * 1440 + 120
+    t1 = t0 + 240
+    ev = [e for e in r["log"] if e["s"] < t1 and e["e"] > t0 and e["enq"] >= t0 - 30]
     prs = sorted({e["pr"] for e in ev}, key=lambda p: min(e["enq"] for e in ev if e["pr"] == p))[:34]
     fig, ax = plt.subplots(figsize=(11, 9))
     clock = lambda m: (m - 2 * 1440) / 60 + 8
@@ -189,15 +190,15 @@ def day_views():
             if e["k"] == "fail":
                 ax.text(clock(e["e"]) + .02, i + .25, "flaky" if e.get("flake") else "broken", fontsize=7, color=C_BAD)
     ax.set_yticks(range(len(prs)), [f"#{p}" for p in prs], fontsize=8); ax.invert_yaxis()
-    ax.set_xlim(clock(t0 - 10), clock(t1 + 90))
-    ticks = np.arange(np.ceil(clock(t0 - 10) * 4) / 4, clock(t1 + 90), .25)
+    ax.set_xlim(clock(t0), clock(t1))
+    ticks = np.arange(np.ceil(clock(t0) * 4) / 4, clock(t1), .25)
     ax.set_xticks(ticks, [f"{int(t)%24:02d}:{int(round((t%1)*60)):02d}" for t in ticks], fontsize=8)
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
     ax.legend(handles=[Line2D([], [], marker="o", ls="", color=HEX(FG), label="queued"), Patch(color=C_OK, label="merge-group CI (passed)"),
                        Patch(color=C_OK, alpha=.3, label="passed, waiting for batch"), Line2D([], [], marker="D", ls="", color=C_OK, label="landed on main"),
                        Patch(color=C_BAD, label="CI failed → evicted"), Patch(color=C_G, label="build discarded (rebuilt)")], loc="upper right", fontsize=8.5, ncol=2, framealpha=.95)
-    ax.set_title("One slice of the simulation: 2.5 hours of Atlas's queue (concurrency 24, limits 3/8/10)")
+    ax.set_title("Four hours in the Atlas queue: two failures and the rebuilds they trigger")
     save(fig, "chart-gantt.png")
 
 
@@ -230,7 +231,7 @@ def kpis():
              ("p90 queue wait", fmt(before["wait_p90"]), fmt(after["wait_p90"]), C_P),
              ("PRs landed / day", f"{before['merged_per_day']:.0f}*", f"{after['merged_per_day']:.0f}", C_OK),
              ("Deploys to staging / day", f"{before['deploys_per_day']:.0f}", f"{after['deploys_per_day']:.0f}", C_T),
-             ("Red-main incidents", "≈3/week†", "0", C_BAD)]
+             ("CI time wasted", f"{before['wasted_pct']:.1f}%", f"{after['wasted_pct']:.1f}%", C_BAD)]
     for i, (t, a, b, c) in enumerate(cards):
         x = .15 + i * 2.37
         ax.add_patch(FancyBboxPatch((x, .3), 2.2, 2.8, boxstyle="round,pad=0.02,rounding_size=0.15", fc=HEX(CARD), ec=HEX(LINE)))
@@ -238,14 +239,14 @@ def kpis():
         ax.text(x + 1.1, 2.62, t, ha="center", fontsize=11, fontweight="bold", color=HEX(FG))
         ax.text(x + 1.1, 1.75, b, ha="center", fontsize=24, fontweight="bold", color=c)
         ax.text(x + 1.1, 1.05, f"day one: {a}", ha="center", fontsize=10, color=HEX(MUTED))
-    ax.text(6, .08, "Atlas simulation, final configuration vs day-one configuration (concurrency 5). *Backlog never cleared. †Before the queue (\"just merge\").",
+    ax.text(6, .08, "Atlas simulation: final settings vs day one. *Backlog remained at the end of the run. Wasted time covers evictions and discarded builds.",
             ha="center", fontsize=8.5, color=HEX(MUTED))
     save(fig, "infographic-kpis.png")
 
 
 def settings_matrix():
     rows = ["Build concurrency ↑", "Max merge size ↑", "Min merge size ↑", "Min-size wait time ↑", "Status check timeout ↑",
-            "'Only merge non-failing' OFF", "Jump to top (each use)", "Merge method (history only)"]
+            "Non-failing only: off", "Jump to top (each use)", "Merge method"]
     cols = ["Throughput", "Latency", "CI cost", "Blast radius\nper deploy", "Strictness /\nattribution"]
     M = [[+2, +2, -2, 0, 0], [+1, +1, 0, -2, 0], [0, -1, 0, -1, 0], [0, -1, 0, 0, 0], [0, -1, 0, 0, +1],
          [+1, +1, +1, 0, -2], [-1, -2, -2, 0, 0], [0, 0, 0, 0, 0]]
@@ -254,7 +255,7 @@ def settings_matrix():
              ["", "PRs wait for a batch", "", "fewer, larger deploys", ""],
              ["", "worst-case batch delay", "", "", ""],
              ["", "hung builds block longer", "", "", "fewer false timeouts"],
-             ["flakes don't evict", "fewer rebuilds", "fewer rebuilds", "", "a failing PR can land"],
+             ["fewer flaky evictions", "fewer rebuilds", "fewer rebuilds", "", "a failing PR can land"],
              ["", "all in-flight groups rebuild", "all in-flight CI wasted", "", ""],
              ["", "", "", "", ""]]
     cmap = {2: "#1a7f37", 1: "#4ac26b", 0: "#eaeef2", -1: "#f5a623", -2: "#cf222e"}
